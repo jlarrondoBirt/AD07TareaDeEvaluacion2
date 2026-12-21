@@ -31,42 +31,24 @@ public class EstacionController {
     private EstacionRepository repository;
 
     /**
-     * Devuelve todas las estaciones del único documento.
+     * Devuelve todas las estaciones del único documento
      */
     @GetMapping("/estaciones")
     public ResponseEntity<List<Estacion>> getTodasEstaciones() {
-        Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
+        
+    	Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
+        
         return geo.map(g -> new ResponseEntity<>(g.getFeatures(), HttpStatus.OK))
                   .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
-
-    /**
-     * Devuelve las provincias únicas de las estaciones.
-     */
-    @GetMapping("/estaciones/provincia")
-    public ResponseEntity<List<String>> getProvincias() {
-        Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
-
-        if (geo.isPresent()) {
-            Set<String> provincias = geo.get().getFeatures().stream()
-                .map(e -> e.getProperties().getProvincia())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-            List<String> result = new ArrayList<>(provincias);
-            Collections.sort(result);
-            return new ResponseEntity<>(result, HttpStatus.OK);
-        }
-
-        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-    }
     
     /**
-     * Devuelve las estaciones por provincia.
+     * Devuelve las estaciones por provincia
      */
     @GetMapping("/estaciones/provincia/{provincia}")
     public ResponseEntity<List<Estacion>> getEstacionesPorProvincia(@PathVariable String provincia) {
-        Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
+        
+    	Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
 
         if (geo.isPresent()) {
             List<Estacion> estacionesFiltradas = geo.get().getFeatures().stream()
@@ -78,12 +60,35 @@ public class EstacionController {
 
         return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
+    
+    /**
+     * Busca estaciones por nombre
+     */
+    @GetMapping("/estaciones/nombre/{nombre}")
+    public ResponseEntity<List<Estacion>> getEstacionesPorNombre(@PathVariable String nombre) {
+
+        Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
+
+        if (geo.isPresent()) {
+            List<Estacion> resultado = geo.get().getFeatures().stream()
+                .filter(e -> e.getProperties().getNombre() != null)
+                .filter(e -> e.getProperties().getNombre()
+                        .toLowerCase()
+                        .contains(nombre.toLowerCase()))
+                .collect(Collectors.toList());
+
+            return new ResponseEntity<>(resultado, HttpStatus.OK);
+        }
+
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+    }
 
     /**
-     * Devuelve estaciones con alerta activa.
+     * Devuelve estaciones con alerta activa
      */
     @GetMapping("/estaciones/alertas")
     public ResponseEntity<List<Estacion>> getEstacionesConAlerta() {
+    	
         Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
 
         if (geo.isPresent()) {
@@ -92,6 +97,43 @@ public class EstacionController {
                 .collect(Collectors.toList());
 
             return new ResponseEntity<>(estacionesConAlerta, HttpStatus.OK);
+        }
+
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+    }
+    
+    /**
+     * Devuelve estaciones sin alertas activa
+     */
+    @GetMapping("/estaciones/sin-alerta")
+    public ResponseEntity<List<Estacion>> getEstacionesSinAlerta() {
+
+        Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
+
+        if (geo.isPresent()) {
+            List<Estacion> resultado = geo.get().getFeatures().stream()
+                .filter(e -> !Boolean.TRUE.equals(
+                        e.getProperties().getAlertActive()))
+                		.collect(Collectors.toList());
+
+            return new ResponseEntity<>(resultado, HttpStatus.OK);
+        }
+
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+    }
+    
+    /**
+     * Devuelve el número total de estaciones
+     */
+    @GetMapping("/estaciones/total")
+    public ResponseEntity<Integer> getTotalEstaciones() {
+
+        Optional<EstacionGeoJSON> geo = repository.findAll().stream().findFirst();
+
+        if (geo.isPresent()) {
+            int total = geo.get().getFeatures().size();
+
+            return new ResponseEntity<>(total, HttpStatus.OK);
         }
 
         return new ResponseEntity<>(HttpStatus.NOT_FOUND);

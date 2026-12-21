@@ -1,5 +1,3 @@
-
-
 package eus.birt.dam;
 
 import org.springframework.boot.SpringApplication;
